@@ -1,0 +1,82 @@
+workflows:
+  android-workflow:
+    name: JowJarvis AI - Joaquim Build
+    max_build_duration: 60
+    environment:
+      java: 11
+      vars:
+        GRADLE_VERSION: "7.5"
+    scripts:
+      - name: Criar estrutura do projeto
+        script: |
+          echo "📁 Criando estrutura..."
+          mkdir -p app/src/main/java/com/jowjarvis/autonomous
+          mkdir -p app/src/main/res/values
+          mkdir -p gradle/wrapper
+          
+      - name: Organizar ficheiros fonte
+        script: |
+          echo "📄 Organizando código Kotlin..."
+          mv MainActivity.kt app/src/main/java/com/jowjarvis/autonomous/
+          mv AICore.kt app/src/main/java/com/jowjarvis/autonomous/
+          mv AutonomousService.kt app/src/main/java/com/jowjarvis/autonomous/
+          mv BootReceiver.kt app/src/main/java/com/jowjarvis/autonomous/
+          echo "✅ Código movido"
+          
+      - name: Organizar recursos Android
+        script: |
+          echo "📄 Organizando recursos..."
+          mv AndroidManifest.xml app/src/main/
+          mv strings.xml app/src/main/res/values/
+          mv colors.xml app/src/main/res/values/
+          echo "✅ Recursos movidos"
+          
+      - name: Configurar Gradle
+        script: |
+          echo "⚙️ Configurando Gradle..."
+          mv app_build.gradle app/build.gradle
+          mv gradle-wrapper.properties gradle/wrapper/
+          echo "✅ Gradle configurado"
+          
+      - name: Instalar Gradle completo
+        script: |
+          echo "📥 Instalando Gradle ${GRADLE_VERSION}..."
+          wget -q https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip
+          unzip -q gradle-${GRADLE_VERSION}-bin.zip
+          rm gradle-${GRADLE_VERSION}-bin.zip
+          export PATH=$PWD/gradle-${GRADLE_VERSION}/bin:$PATH
+          gradle --version
+          echo "✅ Gradle instalado"
+          
+      - name: Criar script gradlew
+        script: |
+          echo "🔧 Criando gradlew..."
+          cat > gradlew << 'GRADLEW_SCRIPT'
+#!/bin/sh
+GRADLE_BIN="$PWD/gradle-7.5/bin/gradle"
+exec "$GRADLE_BIN" "$@"
+GRADLEW_SCRIPT
+          chmod +x gradlew
+          echo "✅ gradlew criado"
+          
+      - name: Compilar APK
+        script: |
+          echo "🔨 Compilando APK..."
+          export PATH=$PWD/gradle-${GRADLE_VERSION}/bin:$PATH
+          ./gradlew clean assembleDebug --stacktrace --no-daemon --warning-mode all
+          echo ""
+          echo "✅ BUILD COMPLETO!"
+          echo ""
+          echo "📦 APK gerado:"
+          ls -lh app/build/outputs/apk/debug/*.apk
+          
+    artifacts:
+      - app/build/outputs/apk/debug/*.apk
+      
+    publishing:
+      email:
+        recipients:
+          - killuminatijoe@gmail.com
+        notify:
+          success: true
+          failure: true
